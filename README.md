@@ -90,8 +90,6 @@ projetos-c/
 
 Os dois projetos permitiram desenvolver conhecimentos importantes em programação C, trabalhando com estruturas de dados, funções, operações matemáticas, organização de informações e resolução de problemas.
 
-**Autor:** ______________________
+**Autor:** Carlos Henrique
 
 **Curso:** Análise e Desenvolvimento de Sistemas
-
-**Disciplina:** ______________________
