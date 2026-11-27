@@ -1,1 +1,124 @@
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+
+#define MAX 10
+
+typedef struct {
+    int linhas, colunas;
+    double dados[MAX][MAX];
+} Matriz;
+
+// Ler matriz
+void lerMatriz(Matriz *m) {
+    printf("Linhas e colunas: ");
+    scanf("%d%d", &m->linhas, &m->colunas);
+
+    for(int i=0; i<m->linhas; i++)
+        for(int j=0; j<m->colunas; j++) {
+            printf("Elemento [%d][%d]: ", i+1, j+1);
+            scanf("%lf", &m->dados[i][j]);
+        }
+}
+
+// Mostrar matriz
+void mostrarMatriz(Matriz m) {
+    for(int i=0; i<m.linhas; i++) {
+        for(int j=0; j<m.colunas; j++)
+            printf("%8.2lf ", m.dados[i][j]);
+        printf("\n");
+    }
+}
+
+// Adição e subtração
+int somaSubtracao(Matriz a, Matriz b, Matriz *r, int op) {
+    if(a.linhas != b.linhas || a.colunas != b.colunas)
+        return 0;
+
+    r->linhas = a.linhas;
+    r->colunas = a.colunas;
+
+    for(int i=0; i<a.linhas; i++)
+        for(int j=0; j<a.colunas; j++)
+            r->dados[i][j] = op == 1 ?
+            a.dados[i][j] + b.dados[i][j] :
+            a.dados[i][j] - b.dados[i][j];
+
+    return 1;
+}
+
+// Multiplicação
+int multiplicar(Matriz a, Matriz b, Matriz *r) {
+    if(a.colunas != b.linhas)
+        return 0;
+
+    r->linhas = a.linhas;
+    r->colunas = b.colunas;
+
+    for(int i=0; i<r->linhas; i++)
+        for(int j=0; j<r->colunas; j++) {
+            r->dados[i][j] = 0;
+            for(int k=0; k<a.colunas; k++)
+                r->dados[i][j] +=
+                a.dados[i][k] * b.dados[k][j];
+        }
+
+    return 1;
+}
+
+// Calcular matriz inversa
+int inversa(Matriz a, Matriz *r) {
+    if(a.linhas != a.colunas)
+        return 0;
+
+    int n = a.linhas;
+    double x[MAX][2*MAX];
+
+    for(int i=0; i<n; i++)
+        for(int j=0; j<2*n; j++)
+            x[i][j] = j<n ? a.dados[i][j] : (j-n==i);
+
+    for(int i=0; i<n; i++) {
+        if(fabs(x[i][i]) < 0.000001) {
+            int k=i+1;
+            while(k<n && fabs(x[k][i]) < 0.000001) k++;
+            if(k==n) return 0;
+
+            for(int j=0; j<2*n; j++) {
+                double t=x[i][j];
+                x[i][j]=x[k][j];
+                x[k][j]=t;
+            }
+        }
+
+        double p=x[i][i];
+        for(int j=0; j<2*n; j++) x[i][j]/=p;
+
+        for(int k=0; k<n; k++)
+            if(k!=i) {
+                double f=x[k][i];
+                for(int j=0; j<2*n; j++)
+                    x[k][j]-=f*x[i][j];
+            }
+    }
+
+    r->linhas = r->colunas = n;
+
+    for(int i=0; i<n; i++)
+        for(int j=0; j<n; j++)
+            r->dados[i][j] = x[i][j+n];
+
+    return 1;
+}
+
+// Divisão matricial
+int dividir(Matriz a, Matriz b, Matriz *r) {
+    Matriz inv;
+
+    if(!inversa(b, &inv))
+        return 0;
+
+    return multiplicar(a, inv, r);
+}
+
