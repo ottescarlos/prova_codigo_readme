@@ -1,1 +1,186 @@
 
+#include <stdio.h>
+#include <string.h>
+
+#define MAX 999
+
+typedef struct {
+    char codigo[6];
+    char categoria[15];
+} Senha;
+
+typedef struct {
+    Senha fila[3][MAX];
+    int inicio[3], fim[3];
+    int contador[3];
+    Senha atual;
+    int emAtendimento;
+} Sistema;
+
+// Inicializar o sistema
+void inicializar(Sistema *s) {
+    for(int i=0; i<3; i++) {
+        s->inicio[i] = 0;
+        s->fim[i] = 0;
+        s->contador[i] = 1;
+    }
+    s->emAtendimento = 0;
+}
+
+// Classificar paciente
+int classificarPaciente(char genero, int idade, int gestante,
+                        int lactante, int especial, int obeso) {
+
+    if(idade > 80)
+        return 0; // Urgente
+
+    if(gestante || lactante || especial || obeso)
+        return 1; // Preferencial
+
+    if((genero == 'F' && idade >= 60) ||
+       (genero == 'M' && idade >= 65))
+        return 1;
+
+    return 2; // Normal
+}
+
+// Gerar senha
+void gerarSenha(Sistema *s, int categoria) {
+    char letra[] = {'U', 'P', 'N'};
+    char *nome[] = {"Urgente", "Preferencial", "Normal"};
+
+    Senha nova;
+
+    sprintf(nova.codigo, "%c%03d",
+            letra[categoria], s->contador[categoria]++);
+
+    strcpy(nova.categoria, nome[categoria]);
+
+    if(s->fim[categoria] < MAX) {
+        s->fila[categoria][s->fim[categoria]++] = nova;
+
+        printf("\nSenha gerada: %s", nova.codigo);
+        printf("\nCategoria: %s\n", nova.categoria);
+    } else {
+        printf("\nFila cheia!\n");
+    }
+}
+
+// Cadastrar paciente
+void cadastrarPaciente(Sistema *s) {
+    char genero;
+    int idade, gestante, lactante, especial, obeso;
+
+    printf("\nGenero (F/M): ");
+    scanf(" %c", &genero);
+
+    printf("Idade: ");
+    scanf("%d", &idade);
+
+    printf("Gestante? (1-Sim / 0-Nao): ");
+    scanf("%d", &gestante);
+
+    printf("Lactante? (1-Sim / 0-Nao): ");
+    scanf("%d", &lactante);
+
+    printf("Necessidade especial? (1-Sim / 0-Nao): ");
+    scanf("%d", &especial);
+
+    printf("Obesidade? (1-Sim / 0-Nao): ");
+    scanf("%d", &obeso);
+
+    if(idade < 0 || (genero != 'F' && genero != 'M') ||
+       (gestante != 0 && gestante != 1) ||
+       (lactante != 0 && lactante != 1) ||
+       (especial != 0 && especial != 1) ||
+       (obeso != 0 && obeso != 1)) {
+        printf("\nDados invalidos!\n");
+        return;
+    }
+
+    int categoria = classificarPaciente(
+        genero, idade, gestante, lactante, especial, obeso
+    );
+
+    gerarSenha(s, categoria);
+}
+
+// Consultar próxima senha
+int consultarProxima(Sistema *s) {
+    for(int i=0; i<3; i++) {
+        if(s->inicio[i] < s->fim[i]) {
+            printf("\nProxima senha: %s\n",
+                   s->fila[i][s->inicio[i]].codigo);
+            return 1;
+        }
+    }
+
+    printf("\nNao existem pacientes na fila.\n");
+    return 0;
+}
+
+// Chamar paciente
+void chamarPaciente(Sistema *s) {
+    if(s->emAtendimento) {
+        printf("\nFinalize o atendimento atual primeiro!\n");
+        return;
+    }
+
+    for(int i=0; i<3; i++) {
+        if(s->inicio[i] < s->fim[i]) {
+            s->atual = s->fila[i][s->inicio[i]++];
+            s->emAtendimento = 1;
+
+            printf("\nSenha chamada: %s\n", s->atual.codigo);
+            printf("Categoria: %s\n", s->atual.categoria);
+            return;
+        }
+    }
+
+    printf("\nFila vazia!\n");
+}
+
+// Finalizar atendimento
+void finalizarAtendimento(Sistema *s) {
+    if(!s->emAtendimento) {
+        printf("\nNenhum atendimento em andamento!\n");
+        return;
+    }
+
+    printf("\nAtendimento %s finalizado!\n", s->atual.codigo);
+    s->emAtendimento = 0;
+}
+
+// Painel de atendimento
+void mostrarPainel(Sistema *s) {
+    printf("\n====== PAINEL DA CLINICA ======\n");
+
+    if(s->emAtendimento)
+        printf("Em atendimento: %s - %s\n",
+               s->atual.codigo, s->atual.categoria);
+    else
+        printf("Nenhum paciente em atendimento.\n");
+
+    printf("\nProximas senhas:\n");
+
+    for(int i=0; i<3; i++) {
+        for(int j=s->inicio[i]; j<s->fim[i]; j++)
+            printf("%s - %s\n",
+                   s->fila[i][j].codigo,
+                   s->fila[i][j].categoria);
+    }
+
+    printf("\nPacientes aguardando:\n");
+
+    printf("Urgentes: %d\n",
+           s->fim[0] - s->inicio[0]);
+
+    printf("Preferenciais: %d\n",
+           s->fim[1] - s->inicio[1]);
+
+    printf("Normais: %d\n",
+           s->fim[2] - s->inicio[2]);
+
+    printf("===============================\n");
+}
+
